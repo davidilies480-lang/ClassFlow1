@@ -1,0 +1,46 @@
+name: Build ClassFlow APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: unzip ClassFlow-project.zip -d .
+
+      - name: Fix widget description
+        run: |
+          sed -i 's|android:description="[^"]*"|android:description="@string/widget_description"|' ClassFlow/app/src/main/res/xml/timetable_widget_info.xml
+          mkdir -p ClassFlow/app/src/main/res/values
+          cat > ClassFlow/app/src/main/res/values/strings.xml <<'EOF'
+          <resources>
+              <string name="widget_description">Следующий урок и время до звонка</string>
+          </resources>
+          EOF
+
+      - name: Build APK
+        run: gradle -p ClassFlow assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClassFlow-APK
+          path: ClassFlow/app/build/outputs/apk/debug/*.apk
